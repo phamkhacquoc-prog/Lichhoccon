@@ -1,0 +1,819 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lịch học Khắc Vương & Khắc Việt</title>
+<style>
+  :root{
+    --vuong:#F4A93C; --vuong-light:#FFF4DC; --vuong-dark:#B36F00;
+    --viet:#3D8BFD; --viet-light:#E7F1FF; --viet-dark:#1C5FCC;
+    --navy:#1F3864; --grey:#6B7280; --bg:#F5F6FA; --danger:#C00000;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
+    background:var(--bg); color:#1a1a1a;
+  }
+  .wrap{max-width:480px; margin:0 auto; min-height:100vh; background:#fff; box-shadow:0 0 20px rgba(0,0,0,0.06);}
+  header{
+    background:linear-gradient(135deg, var(--navy), #2E5C9A);
+    color:#fff; padding:18px 16px 14px; position:relative;
+  }
+  header h1{margin:0; font-size:19px; font-weight:700;}
+  header p{margin:4px 0 0; font-size:12.5px; opacity:0.85;}
+  .gear{
+    position:absolute; top:14px; right:14px; background:rgba(255,255,255,0.15);
+    border:none; color:#fff; width:34px; height:34px; border-radius:50%;
+    font-size:16px; cursor:pointer;
+  }
+  .banner{
+    background:#FDECEC; color:var(--danger); font-size:12.5px; padding:10px 16px;
+    display:none; align-items:center; gap:6px;
+  }
+  .banner.show{display:flex;}
+  nav.tabs{display:flex; border-bottom:2px solid #eee; background:#fff; overflow-x:auto;}
+  nav.tabs button{
+    flex:1 0 auto; padding:12px 8px; background:none; border:none; font-size:11.5px;
+    font-weight:600; color:var(--grey); cursor:pointer; border-bottom:3px solid transparent;
+    white-space:nowrap;
+  }
+  nav.tabs button.active{color:var(--navy); border-bottom-color:var(--navy);}
+  main{padding:16px;}
+  .tabpanel{display:none;}
+  .tabpanel.active{display:block;}
+
+  .today-head{display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;}
+  .today-head .date{font-size:14px; font-weight:700; color:var(--navy);}
+  .refresh{background:#EEF1F6; border:none; border-radius:8px; padding:8px 12px; font-size:12.5px; cursor:pointer; color:var(--navy); font-weight:600; white-space:nowrap;}
+  .byday-controls{display:flex; gap:8px; align-items:center;}
+  .byday-controls input{flex:1; padding:10px 11px; border:1px solid #DADFE6; border-radius:9px; font-size:14px; background:#FAFBFC;}
+
+  .child-card{border-radius:14px; padding:14px; margin-bottom:14px;}
+  .child-card.vuong{background:var(--vuong-light); border:1px solid #F5D896;}
+  .child-card.viet{background:var(--viet-light); border:1px solid #BBD6FF;}
+  .child-card h2{margin:0 0 10px; font-size:15px; display:flex; align-items:center; gap:6px;}
+  .child-card.vuong h2{color:var(--vuong-dark);}
+  .child-card.viet h2{color:var(--viet-dark);}
+  .item{background:#fff; border-radius:10px; padding:10px 12px; margin-bottom:8px; box-shadow:0 1px 3px rgba(0,0,0,0.06);}
+  .item .time{font-weight:700; font-size:13.5px; color:var(--navy); display:flex; align-items:center; gap:6px;}
+  .item .badge{font-size:10px; font-weight:700; padding:2px 7px; border-radius:10px; background:#EAF0FB; color:var(--navy);}
+  .item .act{font-size:13.5px; margin-top:2px;}
+  .item .meta{font-size:11.5px; color:var(--grey); margin-top:3px;}
+  .empty{font-size:13px; color:var(--grey); font-style:italic; padding:6px 2px;}
+
+  form label{display:block; font-size:12.5px; font-weight:600; color:var(--navy); margin:12px 0 5px;}
+  form input, form select, form textarea{
+    width:100%; padding:10px 11px; border:1px solid #DADFE6; border-radius:9px;
+    font-size:14px; font-family:inherit; background:#FAFBFC;
+  }
+  .child-select{display:flex; gap:10px;}
+  .child-select label.opt{
+    flex:1; display:flex; align-items:center; justify-content:center; gap:6px;
+    border:2px solid #DADFE6; border-radius:10px; padding:10px 6px; margin:0;
+    font-weight:700; cursor:pointer; font-size:13.5px; color:var(--grey);
+  }
+  .child-select input{width:auto; display:none;}
+  .child-select input:checked + span{color:inherit;}
+  .child-select label.vuong.checked{border-color:var(--vuong); background:var(--vuong-light); color:var(--vuong-dark);}
+  .child-select label.viet.checked{border-color:var(--viet); background:var(--viet-light); color:var(--viet-dark);}
+  .row2{display:flex; gap:10px;}
+  .row2 > div{flex:1;}
+
+  .type-select{display:flex; gap:10px;}
+  .type-select label.opt{
+    flex:1; display:flex; align-items:center; justify-content:center; gap:6px;
+    border:2px solid #DADFE6; border-radius:10px; padding:10px 6px; margin:0;
+    font-weight:700; cursor:pointer; font-size:12.5px; color:var(--grey); text-align:center;
+  }
+  .type-select input{width:auto; display:none;}
+  .type-select label.opt.checked{border-color:var(--navy); background:#EAF0FB; color:var(--navy);}
+
+  .weekday-group{display:flex; flex-wrap:wrap; gap:7px;}
+  .weekday-chip{
+    padding:8px 11px; border:2px solid #DADFE6; border-radius:20px; font-size:12.5px;
+    font-weight:600; color:var(--grey); cursor:pointer; user-select:none;
+  }
+  .weekday-chip input{display:none;}
+  .weekday-chip.checked{border-color:var(--navy); background:#EAF0FB; color:var(--navy);}
+  .hint{font-size:11.5px; color:var(--grey); margin-top:4px;}
+  .field-group.hidden{display:none;}
+  .submit-btn{
+    width:100%; margin-top:18px; background:var(--navy); color:#fff; border:none;
+    padding:13px; border-radius:10px; font-size:14.5px; font-weight:700; cursor:pointer;
+  }
+  .submit-btn:disabled{opacity:0.6;}
+  .msg{margin-top:10px; font-size:13px; padding:9px 10px; border-radius:8px; display:none;}
+  .msg.ok{display:block; background:#E2EFDA; color:#375623;}
+  .msg.err{display:block; background:#FDECEC; color:var(--danger);}
+
+  .edit-banner{
+    display:none; background:#FFF3CD; color:#7A5B00; font-size:12.5px; padding:10px 12px;
+    border-radius:9px; margin-bottom:10px;
+  }
+  .edit-banner.show{display:block;}
+  .edit-banner a{color:#7A5B00; font-weight:700;}
+
+  .manage-item{background:#fff; border-radius:10px; padding:10px 12px; margin-bottom:8px; box-shadow:0 1px 3px rgba(0,0,0,0.06); display:flex; justify-content:space-between; align-items:center; gap:8px;}
+  .manage-item .info{flex:1; min-width:0;}
+  .manage-item .time{font-weight:700; font-size:13px; color:var(--navy); display:flex; align-items:center; gap:6px;}
+  .manage-item .act{font-size:13px; margin-top:2px;}
+  .manage-item .meta{font-size:11px; color:var(--grey); margin-top:2px;}
+  .manage-item .actions{display:flex; gap:6px; flex-shrink:0;}
+  .manage-item .actions button{border:none; background:#EEF1F6; border-radius:8px; width:32px; height:32px; font-size:14px; cursor:pointer;}
+  .manage-item .actions button.danger{background:#FDECEC;}
+
+  .guide h3{font-size:14px; color:var(--navy); margin:18px 0 6px;}
+  .guide p, .guide li{font-size:13px; line-height:1.6; color:#333;}
+  .guide ol{padding-left:20px;}
+  pre{
+    background:#1E1E2E; color:#D4D4D4; padding:12px; border-radius:8px; font-size:11px;
+    overflow-x:auto; white-space:pre-wrap; word-break:break-word;
+  }
+  .copy-btn{
+    background:var(--navy); color:#fff; border:none; padding:7px 12px; border-radius:7px;
+    font-size:12px; cursor:pointer; margin:6px 0 12px;
+  }
+  footer{text-align:center; font-size:11px; color:var(--grey); padding:16px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <button class="gear" onclick="openSettings()" title="Cài đặt kết nối Google Sheet">⚙️</button>
+    <h1>📅 Lịch học của các con</h1>
+    <p>Khắc Vương & Khắc Việt — nhập 1 lần, cả nhà cùng xem</p>
+  </header>
+
+  <div class="banner" id="banner">
+    ⚠️ Chưa kết nối Google Sheet. Bấm nút ⚙️ ở góc trên để dán URL (xem tab "Hướng dẫn").
+  </div>
+
+  <nav class="tabs">
+    <button class="tab-btn active" data-tab="today" onclick="switchTab('today')">📆 Hôm nay</button>
+    <button class="tab-btn" data-tab="byday" onclick="switchTab('byday')">🔍 Theo ngày</button>
+    <button class="tab-btn" data-tab="form" onclick="switchTab('form')">➕ Nhập lịch</button>
+    <button class="tab-btn" data-tab="manage" onclick="switchTab('manage')">🗂 Sửa/Xoá</button>
+    <button class="tab-btn" data-tab="guide" onclick="switchTab('guide')">📘 Hướng dẫn</button>
+  </nav>
+
+  <main>
+
+    <!-- TAB: TODAY -->
+    <section class="tabpanel active" id="tab-today">
+      <div class="today-head">
+        <div class="date" id="todayLabel">Hôm nay ...</div>
+        <button class="refresh" onclick="loadToday()">🔄 Làm mới</button>
+      </div>
+
+      <div class="child-card vuong">
+        <h2>🧒 Khắc Vương</h2>
+        <div id="list-vuong"><div class="empty">Đang tải...</div></div>
+      </div>
+
+      <div class="child-card viet">
+        <h2>👦 Khắc Việt</h2>
+        <div id="list-viet"><div class="empty">Đang tải...</div></div>
+      </div>
+
+      <div class="hint" id="debugInfo" style="text-align:center; margin-top:4px;"></div>
+    </section>
+
+    <!-- TAB: BY DATE (xem lịch theo ngày tự chọn) -->
+    <section class="tabpanel" id="tab-byday">
+      <div class="byday-controls">
+        <input type="date" id="byDateInput">
+        <button class="refresh" onclick="loadByDate()">🔍 Xem lịch</button>
+      </div>
+      <div class="today-head" style="margin-top:10px;">
+        <div class="date" id="byDateLabel">—</div>
+      </div>
+
+      <div class="child-card vuong">
+        <h2>🧒 Khắc Vương</h2>
+        <div id="list-vuong-byday"><div class="empty">Chọn ngày rồi bấm "Xem lịch"</div></div>
+      </div>
+
+      <div class="child-card viet">
+        <h2>👦 Khắc Việt</h2>
+        <div id="list-viet-byday"><div class="empty">Chọn ngày rồi bấm "Xem lịch"</div></div>
+      </div>
+    </section>
+
+    <!-- TAB: FORM -->
+    <section class="tabpanel" id="tab-form">
+      <div class="edit-banner" id="editBanner">
+        ✏️ Đang sửa 1 lịch có sẵn. <a href="#" onclick="cancelEdit(); return false;">Huỷ, thêm lịch mới thay vì sửa</a>
+      </div>
+      <form id="scheduleForm">
+        <label>Con nào?</label>
+        <div class="child-select">
+          <label class="opt vuong" id="lbl-vuong">
+            <input type="radio" name="tenCon" value="Khắc Vương" checked onchange="updateChildSelect()">
+            <span>🧒 Khắc Vương</span>
+          </label>
+          <label class="opt viet" id="lbl-viet">
+            <input type="radio" name="tenCon" value="Khắc Việt" onchange="updateChildSelect()">
+            <span>👦 Khắc Việt</span>
+          </label>
+        </div>
+
+        <label>Hoạt động / Môn học</label>
+        <input type="text" id="hoatDong" placeholder="VD: Học Toán, Đá bóng, Học thêm Tiếng Anh..." required>
+
+        <label>Loại lịch</label>
+        <div class="type-select">
+          <label class="opt checked" id="lbl-dinhky">
+            <input type="radio" name="loaiLich" value="dinhky" checked onchange="updateTypeSelect()">
+            <span>🔁 Cố định hàng tuần</span>
+          </label>
+          <label class="opt" id="lbl-phatsinh">
+            <input type="radio" name="loaiLich" value="phatsinh" onchange="updateTypeSelect()">
+            <span>📌 Phát sinh / điều chỉnh</span>
+          </label>
+        </div>
+
+        <div class="field-group" id="weekdayFieldGroup">
+          <label>Lặp lại vào (các) thứ nào?</label>
+          <div class="weekday-group" id="weekdayGroup">
+            <label class="weekday-chip"><input type="checkbox" value="Thứ 2" onchange="toggleChip(this)"><span>Thứ 2</span></label>
+            <label class="weekday-chip"><input type="checkbox" value="Thứ 3" onchange="toggleChip(this)"><span>Thứ 3</span></label>
+            <label class="weekday-chip"><input type="checkbox" value="Thứ 4" onchange="toggleChip(this)"><span>Thứ 4</span></label>
+            <label class="weekday-chip"><input type="checkbox" value="Thứ 5" onchange="toggleChip(this)"><span>Thứ 5</span></label>
+            <label class="weekday-chip"><input type="checkbox" value="Thứ 6" onchange="toggleChip(this)"><span>Thứ 6</span></label>
+            <label class="weekday-chip"><input type="checkbox" value="Thứ 7" onchange="toggleChip(this)"><span>Thứ 7</span></label>
+            <label class="weekday-chip"><input type="checkbox" value="Chủ nhật" onchange="toggleChip(this)"><span>CN</span></label>
+          </div>
+          <div class="hint">Chọn nhiều thứ nếu buổi học lặp lại nhiều ngày trong tuần. Lịch này sẽ tự lặp lại mỗi tuần, không cần nhập lại.</div>
+        </div>
+
+        <div class="field-group hidden" id="dateFieldGroup">
+          <label>Ngày cụ thể</label>
+          <input type="date" id="ngay">
+          <div class="hint">Dùng cho lịch chỉ diễn ra 1 lần, hoặc lịch điều chỉnh khác thường lệ (VD: nghỉ học bù, đi khám, hoạt động đột xuất...).</div>
+        </div>
+
+        <div class="row2">
+          <div>
+            <label>Giờ bắt đầu</label>
+            <input type="time" id="gioBatDau" required>
+          </div>
+          <div>
+            <label>Giờ kết thúc</label>
+            <input type="time" id="gioKetThuc">
+          </div>
+        </div>
+
+        <label>Địa điểm</label>
+        <input type="text" id="diaDiem" placeholder="VD: Trường, Trung tâm ABC...">
+
+        <label>Người phụ trách đưa đón</label>
+        <input type="text" id="nguoiPhuTrach" placeholder="VD: Bố, Mẹ, Ông...">
+
+        <label>Ghi chú</label>
+        <textarea id="ghiChu" rows="2" placeholder="Ghi chú thêm nếu cần"></textarea>
+
+        <button type="submit" class="submit-btn" id="submitBtn">💾 Lưu vào lịch chung</button>
+        <div class="msg" id="formMsg"></div>
+      </form>
+    </section>
+
+    <!-- TAB: MANAGE (sửa / xoá lịch đã nhập) -->
+    <section class="tabpanel" id="tab-manage">
+      <div class="today-head">
+        <div class="date">🗂 Toàn bộ lịch đã nhập</div>
+        <button class="refresh" onclick="loadManage()">🔄 Làm mới</button>
+      </div>
+
+      <div class="child-card vuong">
+        <h2>🧒 Khắc Vương</h2>
+        <div id="manage-vuong"><div class="empty">Đang tải...</div></div>
+      </div>
+
+      <div class="child-card viet">
+        <h2>👦 Khắc Việt</h2>
+        <div id="manage-viet"><div class="empty">Đang tải...</div></div>
+      </div>
+    </section>
+
+    <!-- TAB: GUIDE -->
+    <section class="tabpanel guide" id="tab-guide">
+      <h3>0. Hai loại lịch trong app này</h3>
+      <p><b>🔁 Cố định hàng tuần:</b> nhập 1 lần, chọn (các) thứ trong tuần lặp lại (VD: Toán vào Thứ 2 và Thứ 5) — không cần nhập lại mỗi tuần, tuần nào cũng tự hiện ở tab "Lịch hôm nay" đúng thứ đó.<br>
+      <b>📌 Phát sinh / điều chỉnh:</b> nhập cho 1 ngày cụ thể — dùng khi có buổi học/hoạt động đột xuất, hoặc lịch khác thường lệ hôm đó (nghỉ học bù, đi khám, đổi giờ...). Tab "Lịch hôm nay" tự gộp cả 2 loại và sắp theo giờ.</p>
+
+      <h3>1. Tạo Google Sheet dùng chung</h3>
+      <p>Vào <b>sheets.google.com</b> → tạo bảng tính mới → đặt tên "Lịch học của con" → bấm <b>Chia sẻ (Share)</b>, mời các thành viên trong nhà bằng email Gmail (quyền Xem hoặc Chỉnh sửa tuỳ ý).</p>
+
+      <h3>2. Gắn mã xử lý (Apps Script)</h3>
+      <p>Trong Sheet vừa tạo: vào menu <b>Tiện ích mở rộng (Extensions) → Apps Script</b>. Xoá hết code mẫu, dán đoạn mã dưới đây vào, rồi bấm biểu tượng 💾 lưu.</p>
+      <pre id="scriptCode">// Mã đầy đủ, dễ đọc nằm trong file AppsScript_Code.txt đi kèm — dán nguyên file đó vào là đủ.
+// Bản này hỗ trợ: xem lịch, thêm lịch, SỬA lịch, XOÁ lịch (qua cột "ID").
+const HEADERS=["ID","Thời gian nhập","Loại lịch","Tên con","Hoạt động","Thứ","Ngày","Giờ bắt đầu","Giờ kết thúc","Địa điểm","Người phụ trách","Ghi chú"];
+const TEXT_COLUMNS=["ID","Thứ","Ngày","Giờ bắt đầu","Giờ kết thúc"];
+function getSheet(){const ss=SpreadsheetApp.getActiveSpreadsheet();let s=ss.getSheetByName("DuLieu");if(!s){s=ss.insertSheet("DuLieu");}if(s.getLastRow()===0){s.appendRow(HEADERS);}else{const lastCol=s.getLastColumn();const hdr=s.getRange(1,1,1,lastCol).getValues()[0];if(hdr.indexOf("ID")===-1){s.getRange(1,lastCol+1).setValue("ID");}}const hdr2=s.getRange(1,1,1,s.getLastColumn()).getValues()[0];hdr2.forEach((h,i)=>{if(TEXT_COLUMNS.indexOf(h)!==-1)s.getRange(1,i+1,s.getMaxRows()).setNumberFormat("@");});return s;}
+function getHeaders(s){return s.getRange(1,1,1,s.getLastColumn()).getValues()[0];}
+function respond(o){return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);}
+function genId(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8);}
+function findRowById(s,headers,id){const c=headers.indexOf("ID");if(c===-1||!id)return -1;const n=s.getLastRow();if(n&lt;2)return -1;const ids=s.getRange(2,c+1,n-1,1).getValues();for(let i=0;i&lt;ids.length;i++){if(String(ids[i][0])===String(id))return i+2;}return -1;}
+function buildRowValues(headers,data,id,ts){return headers.map(h=>{switch(h){case"ID":return id;case"Thời gian nhập":return ts||new Date();case"Loại lịch":return data.loaiLich||"";case"Tên con":return data.tenCon||"";case"Hoạt động":return data.hoatDong||"";case"Thứ":return String(data.thu||"");case"Ngày":return String(data.ngay||"");case"Giờ bắt đầu":return String(data.gioBatDau||"");case"Giờ kết thúc":return String(data.gioKetThuc||"");case"Địa điểm":return data.diaDiem||"";case"Người phụ trách":return data.nguoiPhuTrach||"";case"Ghi chú":return data.ghiChu||"";default:return"";}});}
+function doGet(e){const s=getSheet();const d=s.getDataRange().getValues();const h=d[0];const rows=d.slice(1).filter(r=>r.join("")!=="").map(r=>{const o={};h.forEach((x,i)=>o[x]=r[i]);return o;});return respond(rows);}
+function doPost(e){const s=getSheet();const headers=getHeaders(s);const data=JSON.parse(e.postData.contents);const action=data.action||"create";
+  if(action==="delete"){const idx=findRowById(s,headers,data.id);if(idx&gt;0)s.deleteRow(idx);return respond({status:"ok"});}
+  if(action==="update"){const idx=findRowById(s,headers,data.id);if(idx&gt;0){const tsCol=headers.indexOf("Thời gian nhập");const ts=tsCol&gt;-1?s.getRange(idx,tsCol+1).getValue():new Date();s.getRange(idx,1,1,headers.length).setValues([buildRowValues(headers,data,data.id,ts)]);return respond({status:"ok"});}return respond({status:"error"});}
+  const id=data.id||genId();s.appendRow(buildRowValues(headers,data,id,null));return respond({status:"ok",id:id});
+}</pre>
+      <button class="copy-btn" onclick="copyCode()">📋 Copy mã</button>
+      <p>⚠️ Đã dùng bản cũ rồi? Chỉ cần dán đè mã mới lên, KHÔNG cần xoá dữ liệu — mã tự thêm cột "ID" còn thiếu. Sau đó vào <b>Deploy → Manage deployments</b> → bấm bút chì sửa deployment đang chạy → mục Version chọn <b>New version</b> → Deploy (không tạo deployment mới, URL cũ vẫn dùng được, không cần dán lại URL trong app).</p>
+
+      <h3>3. Deploy thành Web App</h3>
+      <p>Trong Apps Script bấm <b>Deploy (Triển khai) → New deployment</b> → chọn loại <b>Web app</b> → mục "Who has access" chọn <b>Anyone</b> → bấm <b>Deploy</b>. Lần đầu sẽ hỏi cấp quyền, chọn tài khoản Google của bạn và bấm "Cho phép" (Advanced → Go to project (unsafe) nếu Google cảnh báo, vì đây là script của chính bạn).</p>
+
+      <h3>4. Lấy URL và kết nối vào app này</h3>
+      <p>Sau khi Deploy xong, Google đưa ra 1 đường link dạng <code>https://script.google.com/macros/s/AKfyc.../exec</code>. Copy link đó, quay lại app này, bấm nút <b>⚙️</b> ở góc trên bên phải, dán link vào rồi bấm OK.</p>
+
+      <h3>5. Chia sẻ app cho cả nhà</h3>
+      <p>Gửi file <b>Lich_hoc_app.html</b> này cho từng người (qua Zalo) hoặc nhờ tôi (Claude) đưa lên 1 link web để ghim vào nhóm Zalo. Mỗi người mở file/link, bấm ⚙️ dán đúng URL ở bước 4 (chỉ cần làm 1 lần trên mỗi máy/điện thoại).</p>
+
+      <h3>6. Đổi giờ / đổi thứ / xoá 1 lịch cố định</h3>
+      <p>Vào tab <b>🗂 Sửa/Xoá</b>: danh sách hiện tất cả lịch (cả cố định lẫn phát sinh) theo từng con. Bấm ✏️ để sửa (đổi giờ, đổi thứ, đổi hoạt động...) — form Nhập lịch sẽ tự điền sẵn dữ liệu cũ, sửa xong bấm Cập nhật. Bấm 🗑 để xoá hẳn. Lưu ý: những dòng đã nhập bằng bản app cũ (trước khi có tab này) sẽ không sửa/xoá được qua app — phải mở trực tiếp Google Sheet để sửa tay cho các dòng đó.</p>
+
+      <h3>⚠️ Lưu ý quan trọng</h3>
+      <p>App này giúp <b>cả nhà cùng nhập và cùng xem chung 1 lịch</b>, và tab "Lịch hôm nay" hiện đúng lịch của từng con trong ngày khi mở lên. Còn việc <b>tự động đẩy thông báo nhắc trước 30 phút lên điện thoại</b> thì công cụ này chưa làm được — trình duyệt/HTML thường không gửi được thông báo khi app đang đóng. Muốn có nhắc tự động thật, dùng Google Calendar như hướng dẫn trong file Excel trước đó, hoặc nói tôi biết nếu muốn tìm phương án khác.</p>
+    </section>
+
+  </main>
+
+  <footer>Lịch học gia đình · dữ liệu lưu trên Google Sheet của bạn</footer>
+</div>
+
+<!-- Settings modal (simple prompt-based, no extra markup needed) -->
+
+<script>
+  const STORAGE_KEY = 'lichHocScriptUrl';
+  let SCRIPT_URL = localStorage.getItem(STORAGE_KEY) || '';
+  let editingId = null;      // null = đang thêm mới; có giá trị = đang sửa dòng này
+  let manageDataCache = [];  // dữ liệu thô tải gần nhất cho tab Sửa/Xoá, để tra khi bấm Sửa
+
+  const DAYS = ['Chủ nhật','Thứ 2','Thứ 3','Thứ 4','Thứ 5','Thứ 6','Thứ 7'];
+
+  function pad(n){ return String(n).padStart(2,'0'); }
+  function todayStr(){
+    const d = new Date();
+    return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+  }
+  function todayDayName(){
+    return DAYS[new Date().getDay()];
+  }
+  function todayLabel(){
+    const d = new Date();
+    return `${DAYS[d.getDay()]}, ${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.getFullYear()}`;
+  }
+
+  function normalizeDateVal(v){
+    if(!v) return '';
+    if(typeof v === 'string'){
+      // already yyyy-mm-dd or similar
+      const m = v.match(/(\d{4})-(\d{2})-(\d{2})/);
+      if(m) return `${m[1]}-${m[2]}-${m[3]}`;
+      return v;
+    }
+    // ISO date string from JSON (Date object serialized)
+    const d = new Date(v);
+    if(!isNaN(d)) return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+    return String(v);
+  }
+  function normalizeTimeVal(v){
+    if(!v) return '';
+    const s = String(v);
+    // dạng "H:MM" hoặc "HH:MM" thuần (trường hợp bình thường, cột đã ép định dạng text)
+    let m = s.match(/^(\d{1,2}):(\d{2})/);
+    if(m) return `${pad(m[1])}:${m[2]}`;
+    // dạng ISO datetime lỡ bị Sheet tự đổi thành Date/Time (phòng hờ)
+    const d = new Date(s);
+    if(!isNaN(d)) return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    return s;
+  }
+
+  // Google Sheet có thể chứa header/giá trị tiếng Việt gõ tay với dấu ở dạng Unicode
+  // tổ hợp khác (NFD) so với dạng dựng sẵn (NFC) mà trang này dùng — nhìn giống hệt
+  // nhau nhưng so sánh chuỗi "===" sẽ SAI. Hai hàm dưới đây so sánh sau khi chuẩn hoá
+  // để tránh lỗi "có dữ liệu nhưng không khớp được dòng nào".
+  function norm(s){
+    return String(s == null ? '' : s).normalize('NFC').trim();
+  }
+  function getField(row, key){
+    const target = norm(key);
+    for(const k in row){
+      if(norm(k) === target) return row[k];
+    }
+    return undefined;
+  }
+
+  function updateBanner(){
+    document.getElementById('banner').classList.toggle('show', !SCRIPT_URL);
+  }
+
+  function openSettings(){
+    const url = prompt('Dán URL Web App Apps Script (kết thúc bằng /exec):', SCRIPT_URL || '');
+    if(url !== null && url.trim()){
+      SCRIPT_URL = url.trim();
+      localStorage.setItem(STORAGE_KEY, SCRIPT_URL);
+      updateBanner();
+      loadToday();
+    }
+  }
+
+  function switchTab(name){
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+    document.querySelectorAll('.tabpanel').forEach(p => p.classList.remove('active'));
+    document.getElementById('tab-' + name).classList.add('active');
+    if(name === 'today') loadToday();
+    if(name === 'byday') loadByDate();
+    if(name === 'manage') loadManage();
+  }
+
+  function updateChildSelect(){
+    const vChecked = document.querySelector('input[name=tenCon][value="Khắc Vương"]').checked;
+    document.getElementById('lbl-vuong').classList.toggle('checked', vChecked);
+    document.getElementById('lbl-viet').classList.toggle('checked', !vChecked);
+  }
+
+  function updateTypeSelect(){
+    const isDinhKy = document.querySelector('input[name=loaiLich]:checked').value === 'dinhky';
+    document.getElementById('lbl-dinhky').classList.toggle('checked', isDinhKy);
+    document.getElementById('lbl-phatsinh').classList.toggle('checked', !isDinhKy);
+    document.getElementById('weekdayFieldGroup').classList.toggle('hidden', !isDinhKy);
+    document.getElementById('dateFieldGroup').classList.toggle('hidden', isDinhKy);
+  }
+
+  function toggleChip(input){
+    input.closest('.weekday-chip').classList.toggle('checked', input.checked);
+  }
+
+  function renderList(elId, items, emptyText){
+    const el = document.getElementById(elId);
+    if(items.length === 0){
+      el.innerHTML = `<div class="empty">${emptyText || 'Không có lịch hôm nay 🎉'}</div>`;
+      return;
+    }
+    items.sort((a,b) => a._start.localeCompare(b._start));
+    el.innerHTML = items.map(it => `
+      <div class="item">
+        <div class="time">🕐 ${it._start}${it._end ? ' - ' + it._end : ''}
+          <span class="badge">${it._isRecurring ? '🔁 Định kỳ' : '📌 Phát sinh'}</span>
+        </div>
+        <div class="act">${escapeHtml(it._hoatDong || '')}</div>
+        <div class="meta">${[it._diaDiem, it._nguoiPhuTrach ? 'Đưa đón: ' + it._nguoiPhuTrach : '', it._ghiChu].filter(Boolean).map(escapeHtml).join(' · ')}</div>
+      </div>
+    `).join('');
+  }
+
+  function escapeHtml(s){
+    return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+
+  // Lọc dữ liệu khớp với 1 ngày cụ thể (dùng chung cho tab "Hôm nay" và tab "Theo ngày")
+  function computeMatches(data, dateStr, dowStr){
+    const vuong = [], viet = [];
+    data.forEach(row => {
+      const loaiLich = norm(getField(row, 'Loại lịch'));
+      const thu = norm(getField(row, 'Thứ'));
+      const ngay = getField(row, 'Ngày');
+      const tenCon = norm(getField(row, 'Tên con'));
+      const isRecurring = loaiLich === norm('dinhky');
+      const matches = isRecurring
+        ? thu === norm(dowStr)
+        : normalizeDateVal(ngay) === dateStr;
+      if(!matches) return;
+      const item = {
+        _isRecurring: isRecurring,
+        _start: normalizeTimeVal(getField(row, 'Giờ bắt đầu')),
+        _end: normalizeTimeVal(getField(row, 'Giờ kết thúc')),
+        _hoatDong: getField(row, 'Hoạt động'),
+        _diaDiem: getField(row, 'Địa điểm'),
+        _nguoiPhuTrach: getField(row, 'Người phụ trách'),
+        _ghiChu: getField(row, 'Ghi chú')
+      };
+      if(tenCon === norm('Khắc Vương')) vuong.push(item);
+      else if(tenCon === norm('Khắc Việt')) viet.push(item);
+    });
+    return { vuong, viet };
+  }
+
+  async function loadToday(){
+    document.getElementById('todayLabel').textContent = todayLabel();
+    updateBanner();
+    if(!SCRIPT_URL){
+      document.getElementById('list-vuong').innerHTML = '<div class="empty">Chưa kết nối Google Sheet.</div>';
+      document.getElementById('list-viet').innerHTML = '<div class="empty">Chưa kết nối Google Sheet.</div>';
+      return;
+    }
+    document.getElementById('list-vuong').innerHTML = '<div class="empty">Đang tải...</div>';
+    document.getElementById('list-viet').innerHTML = '<div class="empty">Đang tải...</div>';
+    try{
+      const res = await fetch(SCRIPT_URL);
+      const data = await res.json();
+      const today = todayStr();
+      const todayDow = todayDayName();
+      const { vuong, viet } = computeMatches(data, today, todayDow);
+      renderList('list-vuong', vuong);
+      renderList('list-viet', viet);
+
+      const uniqueThu = [...new Set(data.map(r => JSON.stringify(norm(getField(r, 'Thứ')))))].slice(0, 8);
+      const uniqueKeys = data.length ? Object.keys(data[0]).join(' | ') : '(không có dòng nào)';
+      document.getElementById('debugInfo').innerHTML =
+        `🔍 Đã tải ${data.length} dòng từ Sheet · Hôm nay app tính là "${todayDow}" (ngày ${today}) · Khớp được ${vuong.length + viet.length} dòng<br>` +
+        `Giá trị cột "Thứ" sau chuẩn hoá: ${uniqueThu.map(escapeHtml).join(' , ') || '(không có)'}<br>` +
+        `Tên cột thực tế trong Sheet (dòng 1): ${escapeHtml(uniqueKeys)}`;
+    }catch(err){
+      document.getElementById('list-vuong').innerHTML = '<div class="empty">⚠️ Không tải được dữ liệu. Kiểm tra lại URL kết nối ở ⚙️.</div>';
+      document.getElementById('list-viet').innerHTML = '<div class="empty">⚠️ Không tải được dữ liệu. Kiểm tra lại URL kết nối ở ⚙️.</div>';
+      document.getElementById('debugInfo').innerHTML = `⚠️ Lỗi: ${escapeHtml(err.message || String(err))}`;
+    }
+  }
+
+  // Xem lịch của 1 ngày bất kỳ do người dùng chọn — độc lập với tab "Hôm nay",
+  // không đụng tới dữ liệu hay hiển thị của tab đó.
+  async function loadByDate(){
+    const dateInput = document.getElementById('byDateInput');
+    const dateStr = dateInput.value || todayStr();
+    dateInput.value = dateStr;
+    const d = new Date(dateStr + 'T00:00:00');
+    const dowStr = DAYS[d.getDay()];
+    document.getElementById('byDateLabel').textContent = `${dowStr}, ${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.getFullYear()}`;
+
+    if(!SCRIPT_URL){
+      document.getElementById('list-vuong-byday').innerHTML = '<div class="empty">Chưa kết nối Google Sheet.</div>';
+      document.getElementById('list-viet-byday').innerHTML = '<div class="empty">Chưa kết nối Google Sheet.</div>';
+      return;
+    }
+    document.getElementById('list-vuong-byday').innerHTML = '<div class="empty">Đang tải...</div>';
+    document.getElementById('list-viet-byday').innerHTML = '<div class="empty">Đang tải...</div>';
+    try{
+      const res = await fetch(SCRIPT_URL);
+      const data = await res.json();
+      const { vuong, viet } = computeMatches(data, dateStr, dowStr);
+      renderList('list-vuong-byday', vuong, 'Không có lịch ngày này 🎉');
+      renderList('list-viet-byday', viet, 'Không có lịch ngày này 🎉');
+    }catch(err){
+      document.getElementById('list-vuong-byday').innerHTML = '<div class="empty">⚠️ Không tải được dữ liệu. Kiểm tra lại URL kết nối ở ⚙️.</div>';
+      document.getElementById('list-viet-byday').innerHTML = '<div class="empty">⚠️ Không tải được dữ liệu. Kiểm tra lại URL kết nối ở ⚙️.</div>';
+    }
+  }
+
+  function copyCode(){
+    const code = document.getElementById('scriptCode').textContent;
+    navigator.clipboard.writeText(code).then(()=> alert('Đã copy mã. Dán vào Apps Script nhé!'));
+  }
+
+  const DOW_ORDER = {'Thứ 2':1,'Thứ 3':2,'Thứ 4':3,'Thứ 5':4,'Thứ 6':5,'Thứ 7':6,'Chủ nhật':7};
+
+  function renderManageList(elId, items){
+    const el = document.getElementById(elId);
+    if(items.length === 0){
+      el.innerHTML = '<div class="empty">Chưa có lịch nào</div>';
+      return;
+    }
+    items.sort((a, b) => {
+      if(a._isRecurring !== b._isRecurring) return a._isRecurring ? -1 : 1;
+      if(a._isRecurring) return (DOW_ORDER[a._thu] || 9) - (DOW_ORDER[b._thu] || 9) || a._start.localeCompare(b._start);
+      return (a._ngay || '').localeCompare(b._ngay || '') || a._start.localeCompare(b._start);
+    });
+    el.innerHTML = items.map(it => `
+      <div class="manage-item">
+        <div class="info">
+          <div class="time">
+            <span class="badge">${it._isRecurring ? '🔁 ' + escapeHtml(it._thu) : '📌 ' + escapeHtml(it._ngay)}</span>
+            🕐 ${it._start}${it._end ? ' - ' + it._end : ''}
+          </div>
+          <div class="act">${escapeHtml(it._hoatDong || '')}</div>
+          <div class="meta">${[it._diaDiem, it._nguoiPhuTrach].filter(Boolean).map(escapeHtml).join(' · ')}</div>
+        </div>
+        <div class="actions">
+          <button onclick="startEdit('${it._id}')" title="Sửa">✏️</button>
+          <button class="danger" onclick="deleteEntry('${it._id}')" title="Xoá">🗑</button>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  async function loadManage(){
+    if(!SCRIPT_URL){
+      document.getElementById('manage-vuong').innerHTML = '<div class="empty">Chưa kết nối Google Sheet.</div>';
+      document.getElementById('manage-viet').innerHTML = '<div class="empty">Chưa kết nối Google Sheet.</div>';
+      return;
+    }
+    document.getElementById('manage-vuong').innerHTML = '<div class="empty">Đang tải...</div>';
+    document.getElementById('manage-viet').innerHTML = '<div class="empty">Đang tải...</div>';
+    try{
+      const res = await fetch(SCRIPT_URL);
+      const data = await res.json();
+      manageDataCache = data;
+      const vuong = [], viet = [];
+      data.forEach(row => {
+        const id = getField(row, 'ID');
+        if(!id) return; // dòng nhập từ bản app cũ, chưa có ID -> chỉ sửa được trực tiếp trên Sheet
+        const loaiLich = norm(getField(row, 'Loại lịch'));
+        const tenCon = norm(getField(row, 'Tên con'));
+        const item = {
+          _id: id,
+          _isRecurring: loaiLich === norm('dinhky'),
+          _thu: norm(getField(row, 'Thứ')),
+          _ngay: normalizeDateVal(getField(row, 'Ngày')),
+          _start: normalizeTimeVal(getField(row, 'Giờ bắt đầu')),
+          _end: normalizeTimeVal(getField(row, 'Giờ kết thúc')),
+          _hoatDong: getField(row, 'Hoạt động'),
+          _diaDiem: getField(row, 'Địa điểm'),
+          _nguoiPhuTrach: getField(row, 'Người phụ trách'),
+          _ghiChu: getField(row, 'Ghi chú')
+        };
+        if(tenCon === norm('Khắc Vương')) vuong.push(item);
+        else if(tenCon === norm('Khắc Việt')) viet.push(item);
+      });
+      renderManageList('manage-vuong', vuong);
+      renderManageList('manage-viet', viet);
+    }catch(err){
+      document.getElementById('manage-vuong').innerHTML = '<div class="empty">⚠️ Không tải được dữ liệu.</div>';
+      document.getElementById('manage-viet').innerHTML = '<div class="empty">⚠️ Không tải được dữ liệu.</div>';
+    }
+  }
+
+  function startEdit(id){
+    const row = manageDataCache.find(r => String(getField(r, 'ID')) === String(id));
+    if(!row) return;
+    editingId = id;
+
+    const loaiLich = norm(getField(row, 'Loại lịch')) === norm('dinhky') ? 'dinhky' : 'phatsinh';
+    const loaiLichInput = document.querySelector(`input[name=loaiLich][value="${loaiLich}"]`);
+    if(loaiLichInput) loaiLichInput.checked = true;
+    updateTypeSelect();
+
+    const tenCon = norm(getField(row, 'Tên con')) === norm('Khắc Vương') ? 'Khắc Vương' : 'Khắc Việt';
+    const tenConInput = document.querySelector(`input[name=tenCon][value="${tenCon}"]`);
+    if(tenConInput) tenConInput.checked = true;
+    updateChildSelect();
+
+    document.getElementById('hoatDong').value = getField(row, 'Hoạt động') || '';
+    document.getElementById('gioBatDau').value = normalizeTimeVal(getField(row, 'Giờ bắt đầu'));
+    document.getElementById('gioKetThuc').value = normalizeTimeVal(getField(row, 'Giờ kết thúc'));
+    document.getElementById('diaDiem').value = getField(row, 'Địa điểm') || '';
+    document.getElementById('nguoiPhuTrach').value = getField(row, 'Người phụ trách') || '';
+    document.getElementById('ghiChu').value = getField(row, 'Ghi chú') || '';
+
+    document.querySelectorAll('#weekdayGroup input').forEach(i => { i.checked = false; toggleChip(i); });
+    if(loaiLich === 'dinhky'){
+      const thu = norm(getField(row, 'Thứ'));
+      document.querySelectorAll('#weekdayGroup input').forEach(i => {
+        if(norm(i.value) === thu){ i.checked = true; toggleChip(i); }
+      });
+    } else {
+      document.getElementById('ngay').value = normalizeDateVal(getField(row, 'Ngày'));
+    }
+
+    document.getElementById('editBanner').classList.add('show');
+    document.getElementById('submitBtn').textContent = '💾 Cập nhật lịch này';
+    switchTab('form');
+  }
+
+  function cancelEdit(){
+    editingId = null;
+    document.getElementById('editBanner').classList.remove('show');
+    document.getElementById('submitBtn').textContent = '💾 Lưu vào lịch chung';
+    document.getElementById('scheduleForm').reset();
+    document.getElementById('ngay').value = todayStr();
+    document.querySelectorAll('#weekdayGroup input').forEach(i => { i.checked = false; toggleChip(i); });
+    updateChildSelect();
+    updateTypeSelect();
+  }
+
+  async function deleteEntry(id){
+    if(!SCRIPT_URL) return;
+    if(!confirm('Xoá lịch này khỏi lịch chung? Không thể hoàn tác.')) return;
+    try{
+      await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'delete', id }) });
+      loadManage();
+      loadToday();
+    }catch(err){
+      alert('Xoá thất bại. Kiểm tra lại kết nối mạng.');
+    }
+  }
+
+  document.getElementById('ngay').value = todayStr();
+  document.getElementById('byDateInput').value = todayStr();
+
+  document.getElementById('scheduleForm').addEventListener('submit', async function(e){
+    e.preventDefault();
+    if(!SCRIPT_URL){
+      alert('Chưa kết nối Google Sheet. Bấm ⚙️ ở góc trên trước nhé.');
+      return;
+    }
+    const btn = document.getElementById('submitBtn');
+    const msg = document.getElementById('formMsg');
+    msg.className = 'msg';
+
+    const loaiLich = document.querySelector('input[name=loaiLich]:checked').value;
+    const base = {
+      tenCon: document.querySelector('input[name=tenCon]:checked').value,
+      hoatDong: document.getElementById('hoatDong').value,
+      gioBatDau: document.getElementById('gioBatDau').value,
+      gioKetThuc: document.getElementById('gioKetThuc').value,
+      diaDiem: document.getElementById('diaDiem').value,
+      nguoiPhuTrach: document.getElementById('nguoiPhuTrach').value,
+      ghiChu: document.getElementById('ghiChu').value
+    };
+
+    // Đang ở chế độ SỬA 1 dòng có sẵn -> gửi 1 lần duy nhất kiểu "update", không tạo dòng mới
+    if(editingId){
+      let payload;
+      if(loaiLich === 'dinhky'){
+        const checkedDays = Array.from(document.querySelectorAll('#weekdayGroup input:checked')).map(i => i.value);
+        if(checkedDays.length === 0){
+          msg.textContent = '⚠️ Chọn đúng 1 thứ cho lịch này.';
+          msg.className = 'msg err';
+          return;
+        }
+        if(checkedDays.length > 1){
+          msg.textContent = '⚠️ Khi sửa chỉ chọn đúng 1 thứ thôi (mỗi thứ là 1 dòng lịch riêng).';
+          msg.className = 'msg err';
+          return;
+        }
+        payload = { ...base, loaiLich: 'dinhky', thu: checkedDays[0], ngay: '', action: 'update', id: editingId };
+      } else {
+        const ngay = document.getElementById('ngay').value;
+        if(!ngay){
+          msg.textContent = '⚠️ Chọn ngày cụ thể cho lịch phát sinh.';
+          msg.className = 'msg err';
+          return;
+        }
+        payload = { ...base, loaiLich: 'phatsinh', thu: '', ngay, action: 'update', id: editingId };
+      }
+      btn.disabled = true; btn.textContent = 'Đang cập nhật...';
+      try{
+        await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify(payload) });
+        msg.textContent = '✅ Đã cập nhật lịch!';
+        msg.className = 'msg ok';
+        cancelEdit();
+        loadToday();
+      }catch(err){
+        msg.textContent = '⚠️ Cập nhật thất bại. Kiểm tra kết nối mạng hoặc URL ở ⚙️.';
+        msg.className = 'msg err';
+        btn.textContent = '💾 Cập nhật lịch này';
+      }finally{
+        btn.disabled = false;
+      }
+      return;
+    }
+
+    let payloads = [];
+    let willShowToday = false;
+
+    if(loaiLich === 'dinhky'){
+      const checkedDays = Array.from(document.querySelectorAll('#weekdayGroup input:checked')).map(i => i.value);
+      if(checkedDays.length === 0){
+        msg.textContent = '⚠️ Chọn ít nhất 1 thứ trong tuần cho lịch cố định.';
+        msg.className = 'msg err';
+        return;
+      }
+      payloads = checkedDays.map(d => ({ ...base, loaiLich: 'dinhky', thu: d, ngay: '' }));
+      willShowToday = checkedDays.includes(todayDayName());
+    } else {
+      const ngay = document.getElementById('ngay').value;
+      if(!ngay){
+        msg.textContent = '⚠️ Chọn ngày cụ thể cho lịch phát sinh.';
+        msg.className = 'msg err';
+        return;
+      }
+      payloads = [{ ...base, loaiLich: 'phatsinh', thu: '', ngay }];
+      willShowToday = ngay === todayStr();
+    }
+
+    btn.disabled = true; btn.textContent = 'Đang lưu...';
+    try{
+      for(const p of payloads){
+        await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify(p) });
+      }
+      msg.textContent = `✅ Đã lưu ${payloads.length > 1 ? payloads.length + ' lịch ' : ''}vào lịch chung!`;
+      msg.className = 'msg ok';
+      document.getElementById('scheduleForm').reset();
+      document.getElementById('ngay').value = todayStr();
+      document.querySelectorAll('#weekdayGroup .weekday-chip.checked').forEach(c => c.classList.remove('checked'));
+      updateChildSelect();
+      updateTypeSelect();
+      if(willShowToday) setTimeout(() => switchTab('today'), 600);
+    }catch(err){
+      msg.textContent = '⚠️ Lưu thất bại. Kiểm tra kết nối mạng hoặc URL ở ⚙️.';
+      msg.className = 'msg err';
+    }finally{
+      btn.disabled = false; btn.textContent = '💾 Lưu vào lịch chung';
+    }
+  });
+
+  updateChildSelect();
+  updateTypeSelect();
+  updateBanner();
+  loadToday();
+</script>
+</body>
+</html>
